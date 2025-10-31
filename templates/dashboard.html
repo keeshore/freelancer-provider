@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Freelancer Finder{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient text-white border-0">
+                <div class="card-body py-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="display-6 fw-bold mb-2">
+                                <i class="fas fa-tachometer-alt"></i> Welcome, {{ session.user_name }}!
+                            </h1>
+                            <p class="lead mb-0 opacity-75">
+                                {% if session.user_type == 'Worker' %}
+                                    Ready to showcase your skills and find exciting projects?
+                                {% else %}
+                                    Ready to find the perfect freelancer for your next project?
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <span class="badge bg-{% if session.user_type == 'Worker' %}primary{% else %}success{% endif %} fs-5 px-3 py-2">
+                                <i class="fas fa-{% if session.user_type == 'Worker' %}user-tie{% else %}briefcase{% endif %}"></i>
+                                {{ session.user_type }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="row mb-4" id="statsRow">
+        <div class="col-md-4">
+            <div class="card border-primary border-2 h-100">
+                <div class="card-body text-center">
+                    <div class="stat-icon bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fas fa-users fa-2x text-primary"></i>
+                    </div>
+                    <h3 class="fw-bold" id="totalUsers">-</h3>
+                    <p class="text-muted mb-0">Total Members</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-info border-2 h-100">
+                <div class="card-body text-center">
+                    <div class="stat-icon bg-info bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fas fa-user-tie fa-2x text-info"></i>
+                    </div>
+                    <h3 class="fw-bold" id="totalWorkers">-</h3>
+                    <p class="text-muted mb-0">Workers Available</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-success border-2 h-100">
+                <div class="card-body text-center">
+                    <div class="stat-icon bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fas fa-briefcase fa-2x text-success"></i>
+                    </div>
+                    <h3 class="fw-bold" id="totalClients">-</h3>
+                    <p class="text-muted mb-0">Clients Looking</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h4 class="card-title fw-bold mb-4">
+                        <i class="fas fa-rocket text-primary"></i> Quick Actions
+                    </h4>
+                    
+                    <div class="row g-3">
+                        <div class="col-lg-6">
+                            <div class="action-card bg-light rounded p-4 h-100 border">
+                                <div class="d-flex align-items-start">
+                                    <div class="flex-shrink-0">
+                                        <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                                            <i class="fas fa-search fa-2x text-primary"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <h5 class="fw-bold mb-2">Browse Profiles</h5>
+                                        <p class="text-muted mb-3">
+                                            {% if session.user_type == 'Worker' %}
+                                                Explore potential clients and their project requirements.
+                                            {% else %}
+                                                Discover talented freelancers with the skills you need.
+                                            {% endif %}
+                                        </p>
+                                        <a href="{{ url_for('view_profiles') }}" class="btn btn-primary btn-lg">
+                                            <i class="fas fa-users"></i> View All Profiles
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-lg-6">
+                            <div class="action-card bg-light rounded p-4 h-100 border">
+                                <div class="d-flex align-items-start">
+                                    <div class="flex-shrink-0">
+                                        <div class="bg-success bg-opacity-10 rounded-circle p-3">
+                                            <i class="fas fa-user-edit fa-2x text-success"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <h5 class="fw-bold mb-2">Manage Profile</h5>
+                                        <p class="text-muted mb-3">
+                                            Keep your profile updated with latest information and skills.
+                                        </p>
+                                        <a href="{{ url_for('my_profile') }}" class="btn btn-success btn-lg">
+                                            <i class="fas fa-user"></i> Edit My Profile
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tips Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0">
+                <div class="card-body p-4">
+                    <h4 class="card-title fw-bold mb-4">
+                        <i class="fas fa-lightbulb text-warning"></i> 
+                        {% if session.user_type == 'Worker' %}Tips for Workers{% else %}Tips for Clients{% endif %}
+                    </h4>
+                    
+                    {% if session.user_type == 'Worker' %}
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="tip-card text-center p-3 border rounded">
+                                <i class="fas fa-star fa-2x text-warning mb-3"></i>
+                                <h6 class="fw-bold">Complete Your Profile</h6>
+                                <p class="small text-muted">Add a detailed description and showcase your experience to attract clients.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="tip-card text-center p-3 border rounded">
+                                <i class="fas fa-comments fa-2x text-info mb-3"></i>
+                                <h6 class="fw-bold">Professional Communication</h6>
+                                <p class="small text-muted">Respond promptly and professionally when clients contact you.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="tip-card text-center p-3 border rounded">
+                                <i class="fas fa-chart-line fa-2x text-success mb-3"></i>
+                                <h6 class="fw-bold">Highlight Experience</h6>
+                                <p class="small text-muted">Make sure your years of experience and profession are clearly visible.</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="tip-card text-center p-3 border rounded">
+                                <i class="fas fa-search fa-2x text-primary mb-3"></i>
+                                <h6 class="fw-bold">Browse Thoroughly</h6>
+                                <p class="small text-muted">Take time to review worker profiles and their experience levels.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="tip-card text-center p-3 border rounded">
+                                <i class="fas fa-handshake fa-2x text-success mb-3"></i>
+                                <h6 class="fw-bold">Clear Communication</h6>
+                                <p class="small text-muted">Be specific about your project requirements when contacting workers.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="tip-card text-center p-3 border rounded">
+                                <i class="fas fa-shield-alt fa-2x text-info mb-3"></i>
+                                <h6 class="fw-bold">Profile Details</h6>
+                                <p class="small text-muted">Check worker experience, profession, and contact information carefully.</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Load statistics
+    loadStatistics();
+    
+    // Add entrance animations
+    animateElements();
+    
+    function loadStatistics() {
+        fetch('/api/profiles')
+            .then(response => response.json())
+            .then(data => {
+                const totalUsers = data.length;
+                const totalWorkers = data.filter(user => user.user_type === 'Worker').length;
+                const totalClients = data.filter(user => user.user_type === 'Client').length;
+                
+                // Animate counters
+                animateCounter('totalUsers', totalUsers);
+                animateCounter('totalWorkers', totalWorkers);
+                animateCounter('totalClients', totalClients);
+            })
+            .catch(error => {
+                console.error('Error loading statistics:', error);
+                document.getElementById('totalUsers').textContent = '...';
+                document.getElementById('totalWorkers').textContent = '...';
+                document.getElementById('totalClients').textContent = '...';
+            });
+    }
+    
+    function animateCounter(elementId, targetValue) {
+        const element = document.getElementById(elementId);
+        const duration = 2000; // 2 seconds
+        const increment = targetValue / (duration / 16); // 60fps
+        let currentValue = 0;
+        
+        const timer = setInterval(() => {
+            currentValue += increment;
+            if (currentValue >= targetValue) {
+                currentValue = targetValue;
+                clearInterval(timer);
+            }
+            element.textContent = Math.floor(currentValue);
+        }, 16);
+    }
+    
+    function animateElements() {
+        // Animate cards on load
+        const cards = document.querySelectorAll('.card, .action-card, .tip-card');
+        cards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            
+            setTimeout(() => {
+                card.style.transition = 'all 0.6s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, index * 100);
+        });
+        
+        // Add hover effects to action cards
+        const actionCards = document.querySelectorAll('.action-card');
+        actionCards.forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-5px)';
+                this.style.boxShadow = '0 0.5rem 1rem rgba(0, 0, 0, 0.15)';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0)';
+                this.style.boxShadow = '';
+            });
+        });
+        
+        // Add hover effects to tip cards
+        const tipCards = document.querySelectorAll('.tip-card');
+        tipCards.forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'scale(1.05)';
+                this.style.transition = 'transform 0.3s ease';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = 'scale(1)';
+            });
+        });
+    }
+    
+    // Refresh statistics every 30 seconds for real-time updates
+    setInterval(loadStatistics, 30000);
+});
+</script>
+{% endblock %}

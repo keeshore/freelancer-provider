@@ -1,0 +1,488 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Freelancer Finder{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Profile Overview Card -->
+        <div class="col-lg-4 mb-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <!-- Profile Avatar -->
+                    <div class="profile-avatar bg-{% if user.user_type == 'Worker' %}primary{% else %}success{% endif %} bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 100px; height: 100px;">
+                        <i class="fas fa-user fa-3x text-{% if user.user_type == 'Worker' %}primary{% else %}success{% endif %}"></i>
+                    </div>
+                    
+                    <!-- Name and Type -->
+                    <h3 class="fw-bold mb-2">{{ user.name }}</h3>
+                    <div class="mb-3">
+                        <span class="badge bg-{% if user.user_type == 'Worker' %}primary{% else %}success{% endif %} fs-6 px-3 py-2">
+                            <i class="fas fa-{% if user.user_type == 'Worker' %}user-tie{% else %}briefcase{% endif %}"></i>
+                            {{ user.user_type }}
+                        </span>
+                    </div>
+                    
+                    <!-- Quick Stats -->
+                    <div class="row g-3 text-center">
+                        <div class="col-6">
+                            <div class="bg-light rounded p-3">
+                                <div class="fw-bold h5 mb-0 text-primary">{{ user.experience }}</div>
+                                <small class="text-muted">Years Exp.</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="bg-light rounded p-3">
+                                <div class="fw-bold h5 mb-0 text-success">
+                                    {{ user.date_of_birth | calculate_age }}
+                                </div>
+                                <small class="text-muted">Age</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Member Since -->
+                    <div class="mt-4 pt-3 border-top">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar-alt"></i>
+                            Member since {{ user.created_at | format_date }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Contact Card -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h6 class="fw-bold mb-0">
+                        <i class="fas fa-address-book text-primary"></i> Contact Information
+                    </h6>
+                </div>
+                <div class="card-body pt-0">
+                    <div class="mb-3">
+                        <label class="small text-muted fw-bold">Email</label>
+                        <div class="d-flex align-items-center">
+                            <span class="flex-grow-1">{{ user.email }}</span>
+                            <button class="btn btn-sm btn-outline-primary copy-btn" data-clipboard-text="{{ user.email }}">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="small text-muted fw-bold">Phone</label>
+                        <div class="d-flex align-items-center">
+                            <span class="flex-grow-1">{{ user.phone }}</span>
+                            <button class="btn btn-sm btn-outline-primary copy-btn" data-clipboard-text="{{ user.phone }}">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Profile Edit Form -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="fw-bold mb-0">
+                            <i class="fas fa-user-edit text-primary"></i> Edit Profile
+                        </h4>
+                        <span class="text-muted small">Keep your information up to date</span>
+                    </div>
+                </div>
+                
+                <div class="card-body p-4">
+                    <form method="POST" novalidate id="profileForm">
+                        <div class="row g-4">
+                            <!-- Personal Information Section -->
+                            <div class="col-12">
+                                <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-user"></i> Personal Information
+                                </h5>
+                            </div>
+                            
+                            <!-- Name -->
+                            <div class="col-md-6">
+                                <label for="name" class="form-label fw-bold">
+                                    <i class="fas fa-user text-primary me-1"></i> Full Name *
+                                </label>
+                                <input type="text" class="form-control form-control-lg" id="name" name="name" 
+                                       required value="{{ user.name }}" placeholder="Enter your full name">
+                                <div class="invalid-feedback">Name is required</div>
+                            </div>
+                            
+                            <!-- Date of Birth -->
+                            <div class="col-md-6">
+                                <label for="date_of_birth" class="form-label fw-bold">
+                                    <i class="fas fa-calendar text-primary me-1"></i> Date of Birth *
+                                </label>
+                                <input type="date" class="form-control form-control-lg" id="date_of_birth" name="date_of_birth" 
+                                       required value="{{ user.date_of_birth }}"
+                                       max="{{ get_min_birth_date() }}">
+                                <div class="invalid-feedback">Date of birth is required</div>
+                            </div>
+                            
+                            <!-- Phone -->
+                            <div class="col-12">
+                                <label for="phone" class="form-label fw-bold">
+                                    <i class="fas fa-phone text-primary me-1"></i> Phone Number *
+                                </label>
+                                <input type="tel" class="form-control form-control-lg" id="phone" name="phone" 
+                                       required value="{{ user.phone }}" placeholder="Enter your phone number">
+                                <div class="invalid-feedback">Please enter a valid phone number</div>
+                            </div>
+                            
+                            <!-- Professional Information Section -->
+                            <div class="col-12 mt-5">
+                                <h5 class="fw-bold text-success border-bottom pb-2 mb-3">
+                                    <i class="fas fa-briefcase"></i> Professional Information
+                                </h5>
+                            </div>
+                            
+                            <!-- Profession -->
+                            <div class="col-md-6">
+                                <label for="profession" class="form-label fw-bold">
+                                    <i class="fas fa-briefcase text-success me-1"></i> Profession *
+                                </label>
+                                <input type="text" class="form-control form-control-lg" id="profession" name="profession" 
+                                       required value="{{ user.profession }}" placeholder="e.g., Web Developer, Graphic Designer">
+                                <div class="invalid-feedback">Profession is required</div>
+                            </div>
+                            
+                            <!-- Experience -->
+                            <div class="col-md-6">
+                                <label for="experience" class="form-label fw-bold">
+                                    <i class="fas fa-chart-line text-success me-1"></i> Experience (Years) *
+                                </label>
+                                <input type="number" class="form-control form-control-lg" id="experience" name="experience" 
+                                       required min="0" max="50" value="{{ user.experience }}" placeholder="Years of experience">
+                                <div class="invalid-feedback">Please enter a valid experience value</div>
+                            </div>
+                            
+                            <!-- Description -->
+                            <div class="col-12">
+                                <label for="description" class="form-label fw-bold">
+                                    <i class="fas fa-comment-alt text-info me-1"></i> Professional Description
+                                </label>
+                                <textarea class="form-control" id="description" name="description" rows="5" 
+                                          placeholder="Tell others about your skills, experience, and what makes you unique...">{{ user.description or '' }}</textarea>
+                                <div class="form-text">
+                                    <i class="fas fa-lightbulb text-warning"></i>
+                                    {% if user.user_type == 'Worker' %}
+                                        Highlight your key skills, past projects, and what type of work you're looking for.
+                                    {% else %}
+                                        Describe your business, what kind of projects you typically have, and what you look for in freelancers.
+                                    {% endif %}
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        Characters: <span id="charCount">{{ (user.description or '')|length }}</span>
+                                    </small>
+                                </div>
+                            </div>
+                            
+                            <!-- Read-only Information Section -->
+                            <div class="col-12 mt-5">
+                                <h5 class="fw-bold text-secondary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-lock"></i> Account Information (Read Only)
+                                </h5>
+                            </div>
+                            
+                            <!-- Email (Read-only) -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-envelope text-secondary me-1"></i> Email Address
+                                </label>
+                                <input type="email" class="form-control form-control-lg" value="{{ user.email }}" readonly>
+                                <div class="form-text">Email cannot be changed for security reasons</div>
+                            </div>
+                            
+                            <!-- User Type (Read-only) -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-user-tag text-secondary me-1"></i> User Type
+                                </label>
+                                <input type="text" class="form-control form-control-lg" value="{{ user.user_type }}" readonly>
+                                <div class="form-text">User type cannot be changed after registration</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Form Actions -->
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <div class="d-flex gap-3 justify-content-between align-items-center flex-wrap">
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-outline-secondary btn-lg" id="resetBtn">
+                                            <i class="fas fa-undo"></i> Reset Changes
+                                        </button>
+                                        <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-lg" 
+                                           onclick="return confirm('Are you sure you want to logout?')">
+                                            <i class="fas fa-sign-out-alt"></i> Logout
+                                        </a>
+                                    </div>
+                                    <div>
+                                        <button type="submit" class="btn btn-success btn-lg px-4" id="saveBtn">
+                                            <i class="fas fa-save"></i> Save Changes
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('profileForm');
+    const resetBtn = document.getElementById('resetBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const descriptionTextarea = document.getElementById('description');
+    const charCountSpan = document.getElementById('charCount');
+    const phoneInput = document.getElementById('phone');
+    
+    // Store original values for reset functionality
+    const originalValues = {};
+    const formInputs = form.querySelectorAll('input[type="text"], input[type="tel"], input[type="number"], input[type="date"], textarea');
+    formInputs.forEach(input => {
+        originalValues[input.name] = input.value;
+    });
+    
+    // Character counter for description
+    descriptionTextarea.addEventListener('input', function() {
+        charCountSpan.textContent = this.value.length;
+        
+        // Add visual feedback
+        if (this.value.length > 500) {
+            charCountSpan.style.color = '#dc3545';
+        } else if (this.value.length > 300) {
+            charCountSpan.style.color = '#ffc107';
+        } else {
+            charCountSpan.style.color = '#6c757d';
+        }
+    });
+    
+    // Phone number formatting and validation
+    phoneInput.addEventListener('input', function(e) {
+        // Remove non-numeric characters except + - ( ) and spaces
+        let value = e.target.value.replace(/[^\d\+\-\(\)\s]/g, '');
+        e.target.value = value;
+        
+        // Validate phone format
+        const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+        const cleanPhone = value.replace(/[\s\-\(\)]/g, '');
+        
+        if (value && !phoneRegex.test(cleanPhone)) {
+            e.target.setCustomValidity('Please enter a valid phone number');
+            e.target.classList.add('is-invalid');
+        } else {
+            e.target.setCustomValidity('');
+            e.target.classList.remove('is-invalid');
+        }
+    });
+    
+    // Form validation
+    form.addEventListener('submit', function(e) {
+        if (!form.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+        } else {
+            // Show loading state
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+            saveBtn.disabled = true;
+        }
+        form.classList.add('was-validated');
+    });
+    
+    // Reset form functionality
+    resetBtn.addEventListener('click', function() {
+        // Confirm reset
+        if (confirm('Are you sure you want to reset all changes?')) {
+            formInputs.forEach(input => {
+                input.value = originalValues[input.name] || '';
+                input.classList.remove('is-valid', 'is-invalid');
+            });
+            form.classList.remove('was-validated');
+            
+            // Update character count
+            charCountSpan.textContent = descriptionTextarea.value.length;
+            charCountSpan.style.color = '#6c757d';
+            
+            // Show success message
+            showTemporaryMessage('Changes have been reset', 'info');
+        }
+    });
+    
+    // Copy to clipboard functionality
+    const copyButtons = document.querySelectorAll('.copy-btn');
+    copyButtons.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const text = this.dataset.clipboardText;
+            
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showCopySuccess(this);
+                });
+            } else {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showCopySuccess(this);
+            }
+        });
+    });
+    
+    function showCopySuccess(button) {
+        const originalIcon = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-check"></i>';
+        button.classList.add('btn-success');
+        button.classList.remove('btn-outline-primary');
+        
+        setTimeout(() => {
+            button.innerHTML = originalIcon;
+            button.classList.remove('btn-success');
+            button.classList.add('btn-outline-primary');
+        }, 2000);
+    }
+    
+    function showTemporaryMessage(message, type = 'info') {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+        alertDiv.innerHTML = `
+            <i class="fas fa-info-circle"></i> ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        const container = document.querySelector('.container');
+        container.insertBefore(alertDiv, container.firstChild);
+        
+        // Auto-dismiss after 3 seconds
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 3000);
+    }
+    
+    // Track form changes to show unsaved changes warning
+    let formChanged = false;
+    formInputs.forEach(input => {
+        input.addEventListener('input', function() {
+            formChanged = this.value !== originalValues[this.name];
+        });
+    });
+    
+    // Warn about unsaved changes
+    window.addEventListener('beforeunload', function(e) {
+        if (formChanged) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+    
+    // Remove warning after successful form submission
+    form.addEventListener('submit', function() {
+        if (form.checkValidity()) {
+            formChanged = false;
+        }
+    });
+    
+    // Add smooth animations
+    const cards = document.querySelectorAll('.card');
+    cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        
+        setTimeout(() => {
+            card.style.transition = 'all 0.6s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 200);
+    });
+    
+    // Auto-save draft functionality (optional enhancement)
+    let autoSaveTimer;
+    formInputs.forEach(input => {
+        input.addEventListener('input', function() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                // Save to localStorage as draft
+                const formData = {};
+                formInputs.forEach(inp => {
+                    formData[inp.name] = inp.value;
+                });
+                localStorage.setItem('profileDraft', JSON.stringify(formData));
+            }, 2000);
+        });
+    });
+    
+    // Load draft on page load
+    const savedDraft = localStorage.getItem('profileDraft');
+    if (savedDraft) {
+        const draftData = JSON.parse(savedDraft);
+        let hasDraft = false;
+        
+        formInputs.forEach(input => {
+            if (draftData[input.name] && draftData[input.name] !== input.value) {
+                hasDraft = true;
+            }
+        });
+        
+        if (hasDraft) {
+            if (confirm('You have unsaved changes from a previous session. Would you like to restore them?')) {
+                formInputs.forEach(input => {
+                    if (draftData[input.name]) {
+                        input.value = draftData[input.name];
+                    }
+                });
+                charCountSpan.textContent = descriptionTextarea.value.length;
+            }
+            localStorage.removeItem('profileDraft');
+        }
+    }
+});
+</script>
+
+<style>
+.profile-avatar {
+    border: 3px solid rgba(0,0,0,0.1);
+}
+
+.card {
+    border-radius: 15px;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+.copy-btn {
+    transition: all 0.3s ease;
+}
+
+.copy-btn:hover {
+    transform: scale(1.1);
+}
+
+#charCount {
+    transition: color 0.3s ease;
+}
+
+.alert {
+    border-radius: 10px;
+}
+</style>
+{% endblock %}

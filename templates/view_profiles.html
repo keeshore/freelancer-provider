@@ -1,0 +1,518 @@
+{% extends "base.html" %}
+
+{% block title %}View Profiles - Freelancer Finder{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-6 fw-bold mb-2">
+                        <i class="fas fa-users text-primary"></i> Browse Profiles
+                    </h1>
+                    <p class="text-muted mb-0">
+                        {% if session.user_type == 'Worker' %}
+                            Connect with clients looking to hire talented freelancers
+                        {% else %}
+                            Find skilled workers for your next project
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <button class="btn btn-outline-primary" id="refreshBtn">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filter and Search Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 bg-light">
+                <div class="card-body py-3">
+                    <div class="row align-items-center g-3">
+                        <div class="col-md-4">
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                                <input type="text" class="form-control" id="searchInput" 
+                                       placeholder="Search by name, profession, or description...">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="userTypeFilter">
+                                <option value="">All User Types</option>
+                                <option value="Worker">Workers Only</option>
+                                <option value="Client">Clients Only</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="experienceFilter">
+                                <option value="">All Experience Levels</option>
+                                <option value="0-2">0-2 Years</option>
+                                <option value="3-5">3-5 Years</option>
+                                <option value="6-10">6-10 Years</option>
+                                <option value="10+">10+ Years</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-secondary w-100" id="clearFilters">
+                                <i class="fas fa-times"></i> Clear
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics Bar -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-info border-2">
+                <div class="card-body py-2">
+                    <div class="row text-center g-3">
+                        <div class="col-md-3">
+                            <div class="d-flex align-items-center justify-content-center">
+                                <i class="fas fa-users text-info me-2"></i>
+                                <span class="fw-bold">Total: <span id="totalCount">{{ users|length }}</span></span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="d-flex align-items-center justify-content-center">
+                                <i class="fas fa-user-tie text-primary me-2"></i>
+                                <span class="fw-bold">Workers: <span id="workerCount">{{ users|selectattr("user_type", "equalto", "Worker")|list|length }}</span></span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="d-flex align-items-center justify-content-center">
+                                <i class="fas fa-briefcase text-success me-2"></i>
+                                <span class="fw-bold">Clients: <span id="clientCount">{{ users|selectattr("user_type", "equalto", "Client")|list|length }}</span></span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="d-flex align-items-center justify-content-center">
+                                <i class="fas fa-filter text-secondary me-2"></i>
+                                <span class="fw-bold">Showing: <span id="visibleCount">{{ users|length }}</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Loading Indicator -->
+    <div class="row mb-3" id="loadingIndicator" style="display: none;">
+        <div class="col-12 text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="text-muted mt-2">Loading profiles...</p>
+        </div>
+    </div>
+    
+    <!-- Profiles Grid -->
+    <div class="row g-4" id="profilesGrid">
+        {% for user in users %}
+        <div class="col-xl-4 col-lg-6 profile-card" 
+             data-name="{{ user.name|lower }}" 
+             data-profession="{{ user.profession|lower }}" 
+             data-description="{{ (user.description or '')|lower }}" 
+             data-user-type="{{ user.user_type }}"
+             data-experience="{{ user.experience }}">
+            <div class="card h-100 shadow-sm border-0 profile-item">
+                <!-- User Type Badge -->
+                <div class="position-relative">
+                    <div class="position-absolute top-0 end-0 m-3">
+                        <span class="badge bg-{% if user.user_type == 'Worker' %}primary{% else %}success{% endif %} fs-6 px-3 py-2">
+                            <i class="fas fa-{% if user.user_type == 'Worker' %}user-tie{% else %}briefcase{% endif %}"></i>
+                            {{ user.user_type }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="card-body p-4">
+                    <!-- Profile Header -->
+                    <div class="text-center mb-4">
+                        <div class="profile-avatar bg-{% if user.user_type == 'Worker' %}primary{% else %}success{% endif %} bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                             style="width: 80px; height: 80px;">
+                            <i class="fas fa-user fa-2x text-{% if user.user_type == 'Worker' %}primary{% else %}success{% endif %}"></i>
+                        </div>
+                        <h5 class="fw-bold mb-1">{{ user.name }}</h5>
+                        <p class="text-{% if user.user_type == 'Worker' %}primary{% else %}success{% endif %} fw-bold mb-0">
+                            <i class="fas fa-briefcase"></i> {{ user.profession }}
+                        </p>
+                    </div>
+                    
+                    <!-- Profile Details -->
+                    <div class="profile-details">
+                        <!-- Experience -->
+                        <div class="mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-chart-line text-info me-2"></i>
+                                <strong>Experience:</strong>
+                            </div>
+                            <div class="ms-3">
+                                <span class="badge bg-info bg-opacity-10 text-info px-3 py-1">
+                                    {{ user.experience }} year{% if user.experience != 1 %}s{% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- Description -->
+                        {% if user.description %}
+                        <div class="mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-comment-alt text-secondary me-2"></i>
+                                <strong>About:</strong>
+                            </div>
+                            <div class="ms-3">
+                                <p class="text-muted mb-0 profile-description">
+                                    {{ user.description[:100] }}{% if user.description|length > 100 %}...{% endif %}
+                                </p>
+                                {% if user.description|length > 100 %}
+                                <button class="btn btn-link btn-sm p-0 read-more-btn" data-full-text="{{ user.description }}">
+                                    Read more
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Personal Info -->
+                        <div class="mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-calendar text-warning me-2"></i>
+                                <strong>Date of Birth:</strong>
+                            </div>
+                            <div class="ms-3">
+                                <span class="text-muted">{{ user.date_of_birth }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Contact Information -->
+                    <div class="contact-info border-top pt-3 mt-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-address-book text-primary me-2"></i>
+                            <strong>Contact Information:</strong>
+                        </div>
+                        
+                        <div class="row g-2 ms-2">
+                            <div class="col-12">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-envelope text-primary me-2"></i>
+                                    <a href="mailto:{{ user.email }}" class="text-decoration-none flex-grow-1">
+                                        {{ user.email }}
+                                    </a>
+                                    <button class="btn btn-outline-primary btn-sm copy-btn" 
+                                            data-clipboard-text="{{ user.email }}" 
+                                            title="Copy email">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-phone text-success me-2"></i>
+                                    <a href="tel:{{ user.phone }}" class="text-decoration-none flex-grow-1">
+                                        {{ user.phone }}
+                                    </a>
+                                    <button class="btn btn-outline-success btn-sm copy-btn" 
+                                            data-clipboard-text="{{ user.phone }}" 
+                                            title="Copy phone">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions Footer -->
+                <div class="card-footer bg-light border-0">
+                    <div class="d-flex gap-2">
+                        <a href="mailto:{{ user.email }}" class="btn btn-primary btn-sm flex-fill">
+                            <i class="fas fa-envelope"></i> Email
+                        </a>
+                        <a href="tel:{{ user.phone }}" class="btn btn-success btn-sm flex-fill">
+                            <i class="fas fa-phone"></i> Call
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- No Results Message -->
+    <div class="row" id="noResults" style="display: none;">
+        <div class="col-12">
+            <div class="card border-0 bg-light">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">No profiles found</h4>
+                    <p class="text-muted">Try adjusting your search criteria or filters.</p>
+                    <button class="btn btn-primary" onclick="clearAllFilters()">
+                        <i class="fas fa-refresh"></i> Clear All Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const userTypeFilter = document.getElementById('userTypeFilter');
+    const experienceFilter = document.getElementById('experienceFilter');
+    const clearFiltersBtn = document.getElementById('clearFilters');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const profileCards = document.querySelectorAll('.profile-card');
+    
+    let allProfiles = Array.from(profileCards);
+    
+    // Search and filter functionality
+    function filterProfiles() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const userType = userTypeFilter.value;
+        const experience = experienceFilter.value;
+        
+        let visibleCount = 0;
+        let workerCount = 0;
+        let clientCount = 0;
+        
+        allProfiles.forEach(card => {
+            const name = card.dataset.name;
+            const profession = card.dataset.profession;
+            const description = card.dataset.description;
+            const cardUserType = card.dataset.userType;
+            const cardExperience = parseInt(card.dataset.experience);
+            
+            // Search filter
+            const matchesSearch = searchTerm === '' || 
+                name.includes(searchTerm) || 
+                profession.includes(searchTerm) || 
+                description.includes(searchTerm);
+            
+            // User type filter
+            const matchesUserType = userType === '' || cardUserType === userType;
+            
+            // Experience filter
+            let matchesExperience = true;
+            if (experience === '0-2') {
+                matchesExperience = cardExperience >= 0 && cardExperience <= 2;
+            } else if (experience === '3-5') {
+                matchesExperience = cardExperience >= 3 && cardExperience <= 5;
+            } else if (experience === '6-10') {
+                matchesExperience = cardExperience >= 6 && cardExperience <= 10;
+            } else if (experience === '10+') {
+                matchesExperience = cardExperience >= 10;
+            }
+            
+            const isVisible = matchesSearch && matchesUserType && matchesExperience;
+            
+            if (isVisible) {
+                card.style.display = 'block';
+                visibleCount++;
+                if (cardUserType === 'Worker') workerCount++;
+                if (cardUserType === 'Client') clientCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        // Update counters
+        document.getElementById('visibleCount').textContent = visibleCount;
+        
+        // Show/hide no results message
+        const noResults = document.getElementById('noResults');
+        if (visibleCount === 0) {
+            noResults.style.display = 'block';
+        } else {
+            noResults.style.display = 'none';
+        }
+        
+        // Animate visible cards
+        const visibleCards = document.querySelectorAll('.profile-card[style="display: block;"], .profile-card:not([style])');
+        visibleCards.forEach((card, index) => {
+            card.style.animation = `fadeInUp 0.6s ease forwards ${index * 0.1}s`;
+        });
+    }
+    
+    // Event listeners for filters
+    searchInput.addEventListener('input', filterProfiles);
+    userTypeFilter.addEventListener('change', filterProfiles);
+    experienceFilter.addEventListener('change', filterProfiles);
+    
+    // Clear filters
+    clearFiltersBtn.addEventListener('click', function() {
+        clearAllFilters();
+    });
+    
+    function clearAllFilters() {
+        searchInput.value = '';
+        userTypeFilter.value = '';
+        experienceFilter.value = '';
+        filterProfiles();
+    }
+    
+    // Refresh functionality
+    refreshBtn.addEventListener('click', function() {
+        const icon = refreshBtn.querySelector('i');
+        icon.classList.add('fa-spin');
+        
+        // Simulate refresh (in real app, this would reload data from server)
+        setTimeout(() => {
+            icon.classList.remove('fa-spin');
+            location.reload();
+        }, 1000);
+    });
+    
+    // Copy to clipboard functionality
+    const copyButtons = document.querySelectorAll('.copy-btn');
+    copyButtons.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const text = this.dataset.clipboardText;
+            
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showCopySuccess(this);
+                });
+            } else {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showCopySuccess(this);
+            }
+        });
+    });
+    
+    function showCopySuccess(button) {
+        const originalIcon = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-check"></i>';
+        button.classList.add('btn-success');
+        button.classList.remove('btn-outline-primary', 'btn-outline-success');
+        
+        setTimeout(() => {
+            button.innerHTML = originalIcon;
+            button.classList.remove('btn-success');
+            if (button.title.includes('email')) {
+                button.classList.add('btn-outline-primary');
+            } else {
+                button.classList.add('btn-outline-success');
+            }
+        }, 2000);
+    }
+    
+    // Read more functionality
+    const readMoreButtons = document.querySelectorAll('.read-more-btn');
+    readMoreButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const fullText = this.dataset.fullText;
+            const descriptionEl = this.parentElement.querySelector('.profile-description');
+            
+            if (this.textContent === 'Read more') {
+                descriptionEl.textContent = fullText;
+                this.textContent = 'Read less';
+            } else {
+                descriptionEl.textContent = fullText.substring(0, 100) + '...';
+                this.textContent = 'Read more';
+            }
+        });
+    });
+    
+    // Add hover effects to profile cards
+    const profileItems = document.querySelectorAll('.profile-item');
+    profileItems.forEach(item => {
+        item.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+            this.style.boxShadow = '0 0.5rem 1rem rgba(0, 0, 0, 0.15)';
+        });
+        
+        item.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = '';
+        });
+    });
+    
+    // Initial animations
+    setTimeout(() => {
+        profileCards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            
+            setTimeout(() => {
+                card.style.transition = 'all 0.6s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, index * 50);
+        });
+    }, 100);
+});
+
+// Global function for clearing filters (can be called from no results section)
+function clearAllFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('userTypeFilter').value = '';
+    document.getElementById('experienceFilter').value = '';
+    
+    const profileCards = document.querySelectorAll('.profile-card');
+    profileCards.forEach(card => {
+        card.style.display = 'block';
+    });
+    
+    document.getElementById('visibleCount').textContent = profileCards.length;
+    document.getElementById('noResults').style.display = 'none';
+}
+</script>
+
+<style>
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.profile-item {
+    transition: all 0.3s ease;
+    border-radius: 15px;
+}
+
+.profile-avatar {
+    font-size: 1.5rem;
+}
+
+.contact-info a {
+    word-break: break-all;
+}
+
+.copy-btn {
+    opacity: 0.7;
+    transition: all 0.3s ease;
+}
+
+.copy-btn:hover {
+    opacity: 1;
+}
+</style>
+{% endblock %}
